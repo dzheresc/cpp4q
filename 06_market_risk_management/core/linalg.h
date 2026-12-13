@@ -32,12 +32,12 @@ class Matrix {
       a_.insert(a_.end(), row.begin(), row.end());
     }
   }
-  static Matrix identity(std::size_t n) {
+  static Matrix Identity(std::size_t n) {
     Matrix m(n, n);
     for (std::size_t i = 0; i < n; ++i) m(i, i) = 1.0;
     return m;
   }
-  static Matrix diagonal(ConstSpan d) {
+  static Matrix Diagonal(ConstSpan d) {
     Matrix m(d.size(), d.size());
     for (std::size_t i = 0; i < d.size(); ++i) m(i, i) = d[i];
     return m;
@@ -45,7 +45,7 @@ class Matrix {
 
   [[nodiscard]] std::size_t rows() const noexcept { return r_; }
   [[nodiscard]] std::size_t cols() const noexcept { return c_; }
-  [[nodiscard]] bool square() const noexcept { return r_ == c_; }
+  [[nodiscard]] bool Square() const noexcept { return r_ == c_; }
 
   // C++23 multidimensional subscript.
   double& operator[](std::size_t i, std::size_t j) {
@@ -74,7 +74,7 @@ class Matrix {
   }
   [[nodiscard]] ConstSpan data() const noexcept { return a_; }
 
-  [[nodiscard]] Matrix transpose() const {
+  [[nodiscard]] Matrix Transpose() const {
     Matrix t(c_, r_);
     for (std::size_t i = 0; i < r_; ++i)
       for (std::size_t j = 0; j < c_; ++j) t[j, i] = (*this)[i, j];
@@ -116,25 +116,25 @@ class Matrix {
   Vector a_;
 };
 
-[[nodiscard]] inline double dot(ConstSpan a, ConstSpan b) {
+[[nodiscard]] inline double Dot(ConstSpan a, ConstSpan b) {
   if (a.size() != b.size()) throw std::invalid_argument("dot: size mismatch");
   return std::inner_product(a.begin(), a.end(), b.begin(), 0.0);
 }
 
 /// w' S w
-[[nodiscard]] inline double quadratic_form(const Matrix& s, ConstSpan w) {
-  return dot(w, s * w);
+[[nodiscard]] inline double QuadraticForm(const Matrix& s, ConstSpan w) {
+  return Dot(w, s * w);
 }
 
 /// Lower-triangular Cholesky factor of a symmetric positive-definite matrix.
-[[nodiscard]] inline Result<Matrix> cholesky(const Matrix& a) {
-  if (!a.square()) return fail("cholesky: matrix not square");
+[[nodiscard]] inline Result<Matrix> Cholesky(const Matrix& a) {
+  if (!a.Square()) return Fail("cholesky: matrix not square");
   const std::size_t n = a.rows();
   Matrix l(n, n);
   for (std::size_t j = 0; j < n; ++j) {
     double d = a[j, j];
-    for (std::size_t k = 0; k < j; ++k) d -= square(l[j, k]);
-    if (d <= 0.0) return fail("cholesky: matrix not positive definite");
+    for (std::size_t k = 0; k < j; ++k) d -= Square(l[j, k]);
+    if (d <= 0.0) return Fail("cholesky: matrix not positive definite");
     l[j, j] = std::sqrt(d);
     for (std::size_t i = j + 1; i < n; ++i) {
       double s = a[i, j];
@@ -153,16 +153,16 @@ struct SymmetricEigen {
 
 /// Cyclic Jacobi rotations: slow for big n but exact to machine precision and
 /// ideal for the 3-20 factor covariance matrices of a curve PCA.
-[[nodiscard]] inline SymmetricEigen eigen_symmetric(Matrix a,
-                                                    int max_sweeps = 100) {
-  if (!a.square())
+[[nodiscard]] inline SymmetricEigen EigenSymmetric(Matrix a,
+                                                   int max_sweeps = 100) {
+  if (!a.Square())
     throw std::invalid_argument("eigen_symmetric: matrix not square");
   const std::size_t n = a.rows();
-  Matrix v = Matrix::identity(n);
+  Matrix v = Matrix::Identity(n);
   for (int sweep = 0; sweep < max_sweeps; ++sweep) {
     double off = 0.0;
     for (std::size_t p = 0; p < n; ++p)
-      for (std::size_t q = p + 1; q < n; ++q) off += square(a[p, q]);
+      for (std::size_t q = p + 1; q < n; ++q) off += Square(a[p, q]);
     if (off < 1e-30) break;
     for (std::size_t p = 0; p < n; ++p)
       for (std::size_t q = p + 1; q < n; ++q) {
@@ -215,15 +215,15 @@ struct LinearSolution {
   double determinant;
 };
 
-[[nodiscard]] inline Result<LinearSolution> solve(Matrix a, Vector b) {
-  if (!a.square() || a.rows() != b.size()) return fail("solve: shape mismatch");
+[[nodiscard]] inline Result<LinearSolution> Solve(Matrix a, Vector b) {
+  if (!a.Square() || a.rows() != b.size()) return Fail("solve: shape mismatch");
   const std::size_t n = a.rows();
   double det = 1.0;
   for (std::size_t k = 0; k < n; ++k) {
     std::size_t piv = k;
     for (std::size_t i = k + 1; i < n; ++i)
       if (std::abs(a[i, k]) > std::abs(a[piv, k])) piv = i;
-    if (std::abs(a[piv, k]) < 1e-300) return fail("solve: singular matrix");
+    if (std::abs(a[piv, k]) < 1e-300) return Fail("solve: singular matrix");
     if (piv != k) {
       for (std::size_t j = 0; j < n; ++j) std::swap(a[k, j], a[piv, j]);
       std::swap(b[k], b[piv]);
@@ -247,10 +247,9 @@ struct LinearSolution {
 
 /// Ordinary least squares: beta = argmin |y - X beta|^2 via the normal
 /// equations.
-[[nodiscard]] inline Result<Vector> least_squares(const Matrix& x,
-                                                  ConstSpan y) {
-  const Matrix xt = x.transpose();
-  auto sol = solve(xt * x, xt * y);
+[[nodiscard]] inline Result<Vector> LeastSquares(const Matrix& x, ConstSpan y) {
+  const Matrix xt = x.Transpose();
+  auto sol = Solve(xt * x, xt * y);
   if (!sol) return std::unexpected(sol.error());
   return std::move(sol->x);
 }

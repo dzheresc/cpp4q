@@ -17,7 +17,7 @@
 
 namespace cpp4q::mrm::options {
 
-enum class Kind { call, put };
+enum class Kind { kCall, kPut };
 
 struct European {
   Kind kind;
@@ -37,24 +37,24 @@ struct Greeks {
   double price, delta, gamma, vega, theta, rho, rho_foreign, vanna;
   /// Reporting conventions (Sec. 3.5 table): vega per vol point, rho per bp,
   /// theta per day on a 365-day calendar.
-  [[nodiscard]] double vega_per_vol_point() const { return vega * vol_point; }
-  [[nodiscard]] double rho_per_bp() const { return rho * basis_point; }
-  [[nodiscard]] double theta_per_day(double days = 365.0) const {
+  [[nodiscard]] double VegaPerVolPoint() const { return vega * kVolPoint; }
+  [[nodiscard]] double RhoPerBp() const { return rho * kBasisPoint; }
+  [[nodiscard]] double ThetaPerDay(double days = 365.0) const {
     return theta / days;
   }
 };
 
-[[nodiscard]] inline Greeks black_scholes(const European& o,
-                                          const MarketInputs& m) {
+[[nodiscard]] inline Greeks BlackScholes(const European& o,
+                                         const MarketInputs& m) {
   const double st = std::sqrt(o.expiry);
   const double d1 = (std::log(m.spot / o.strike) +
                      (m.r - m.q + 0.5 * m.vol * m.vol) * o.expiry) /
                     (m.vol * st);
   const double d2 = d1 - m.vol * st;
   const double dq = std::exp(-m.q * o.expiry), dr = std::exp(-m.r * o.expiry);
-  const double pdf = dist::norm_pdf(d1);
-  const double sgn = o.kind == Kind::call ? 1.0 : -1.0;
-  const double nd1 = dist::norm_cdf(sgn * d1), nd2 = dist::norm_cdf(sgn * d2);
+  const double pdf = dist::NormPdf(d1);
+  const double sgn = o.kind == Kind::kCall ? 1.0 : -1.0;
+  const double nd1 = dist::NormCdf(sgn * d1), nd2 = dist::NormCdf(sgn * d2);
 
   Greeks g{};
   g.price = sgn * (m.spot * dq * nd1 - o.strike * dr * nd2);
@@ -69,17 +69,17 @@ struct Greeks {
   return g;
 }
 
-[[nodiscard]] inline double price(const European& o, const MarketInputs& m) {
-  return black_scholes(o, m).price;
+[[nodiscard]] inline double Price(const European& o, const MarketInputs& m) {
+  return BlackScholes(o, m).price;
 }
 
 /// Implied volatility by bracketing root search.
-[[nodiscard]] inline Result<double> implied_vol(const European& o,
-                                                MarketInputs m, double target) {
-  return opt::find_root(
+[[nodiscard]] inline Result<double> ImpliedVol(const European& o,
+                                               MarketInputs m, double target) {
+  return opt::FindRoot(
       [&](double v) {
         m.vol = v;
-        return price(o, m) - target;
+        return Price(o, m) - target;
       },
       1e-6, 5.0, 1e-14);
 }
@@ -92,24 +92,24 @@ struct TaylorPnl {
 };
 
 /// One-factor spot approximations for a position of `quantity` options.
-[[nodiscard]] inline TaylorPnl spot_taylor(const Greeks& g, double quantity,
-                                           double ds) {
+[[nodiscard]] inline TaylorPnl SpotTaylor(const Greeks& g, double quantity,
+                                          double ds) {
   const double d = quantity * g.delta * ds;
   return {d, d + 0.5 * quantity * g.gamma * ds * ds};
 }
 
 /// Second-order multi-factor approximation dV ~ grad' dx + 1/2 dx' H dx.
-[[nodiscard]] inline double second_order_pnl(ConstSpan gradient,
-                                             const Matrix& hessian,
-                                             ConstSpan dx) {
-  return dot(gradient, dx) + 0.5 * quadratic_form(hessian, dx);
+[[nodiscard]] inline double SecondOrderPnl(ConstSpan gradient,
+                                           const Matrix& hessian,
+                                           ConstSpan dx) {
+  return Dot(gradient, dx) + 0.5 * QuadraticForm(hessian, dx);
 }
 
 /// Full repricing P&L of `quantity` options between two market states.
-[[nodiscard]] inline double full_pnl(const European& o, double quantity,
-                                     const MarketInputs& before,
-                                     const MarketInputs& after) {
-  return quantity * (price(o, after) - price(o, before));
+[[nodiscard]] inline double FullPnl(const European& o, double quantity,
+                                    const MarketInputs& before,
+                                    const MarketInputs& after) {
+  return quantity * (Price(o, after) - Price(o, before));
 }
 
 // ------------------------------------------------ Hedge design (3.8) -----
@@ -122,14 +122,14 @@ struct GammaVegaHedge {
 
 /// Quantities of instruments A and B that neutralise the book's gamma and vega:
 ///   [gA gB; vA vB] [qA; qB] = -[gamma_book; vega_book]
-[[nodiscard]] inline Result<GammaVegaHedge> gamma_vega_hedge(
+[[nodiscard]] inline Result<GammaVegaHedge> SolveGammaVegaHedge(
     const Greeks& a, const Greeks& b, double book_gamma, double book_vega,
     double min_abs_det = 1e-12) {
-  auto s = solve(Matrix{{a.gamma, b.gamma}, {a.vega, b.vega}},
+  auto s = Solve(Matrix{{a.gamma, b.gamma}, {a.vega, b.vega}},
                  Vector{-book_gamma, -book_vega});
   if (!s) return std::unexpected(s.error());
   if (std::abs(s->determinant) < min_abs_det)
-    return fail("gamma_vega_hedge: ill-conditioned hedge matrix");
+    return Fail("gamma_vega_hedge: ill-conditioned hedge matrix");
   return GammaVegaHedge{s->x[0], s->x[1], s->determinant};
 }
 

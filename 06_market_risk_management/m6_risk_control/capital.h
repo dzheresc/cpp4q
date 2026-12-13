@@ -3,7 +3,7 @@
 //
 //   Limit utilisation = measure / limit; watch in [80%,100%], breach > 100%
 //   (Sec. 6.2) RAROC = risk-adjusted income / economic capital (Sec. 6.3, 6.11)
-//   Sharpe = sqrt(252) mean(excess)/sd;  max drawdown from wealth peaks
+//   Sharpe = sqrt(252) Mean(excess)/sd;  max drawdown from wealth peaks
 //   Tracking error = sd(active) sqrt(252);  IR = annual active / TE
 //   FRTB bucket K = sqrt(WS' R WS) (Sec. 6.4, 6.9) Liquidity-horizon ES = sqrt(
 //   ES_T^2 + sum_j (ES_j sqrt((LH_j - LH_{j-1})/T))^2 )  (Sec. 6.10) UCITS
@@ -20,41 +20,41 @@
 
 namespace cpp4q::mrm::capital {
 
-enum class LimitStatus { ok, watch, breach };
+enum class LimitStatus { kOk, kWatch, kBreach };
 
 struct LimitCheck {
   double utilisation;
   LimitStatus status;
 };
 
-[[nodiscard]] inline LimitCheck check_limit(double measure, double limit,
-                                            double watch_from = 0.80) {
+[[nodiscard]] inline LimitCheck CheckLimit(double measure, double limit,
+                                           double watch_from = 0.80) {
   const double u = measure / limit;
   return {u, u > 1.0
-                 ? LimitStatus::breach
-                 : (u >= watch_from ? LimitStatus::watch : LimitStatus::ok)};
+                 ? LimitStatus::kBreach
+                 : (u >= watch_from ? LimitStatus::kWatch : LimitStatus::kOk)};
 }
 
-[[nodiscard]] constexpr double raroc(double income, double costs,
+[[nodiscard]] constexpr double Raroc(double income, double costs,
                                      double economic_capital) {
   return (income - costs) / economic_capital;
 }
 
 /// Internal economic capital as a quantile (or ES) minus expected loss.
-[[nodiscard]] constexpr double economic_capital(double tail_measure,
-                                                double expected_loss) {
+[[nodiscard]] constexpr double EconomicCapital(double tail_measure,
+                                               double expected_loss) {
   return tail_measure - expected_loss;
 }
 
-[[nodiscard]] inline double sharpe_ratio(
-    ConstSpan daily_excess_returns, double periods = trading_days_per_year) {
-  return std::sqrt(periods) * stats::mean(daily_excess_returns) /
-         stats::stdev(daily_excess_returns);
+[[nodiscard]] inline double SharpeRatio(ConstSpan daily_excess_returns,
+                                        double periods = kTradingDaysPerYear) {
+  return std::sqrt(periods) * stats::Mean(daily_excess_returns) /
+         stats::Stdev(daily_excess_returns);
 }
 
 /// Worst fractional drop from a running wealth peak (returned as a positive
 /// number).
-[[nodiscard]] inline double max_drawdown(ConstSpan simple_returns) {
+[[nodiscard]] inline double MaxDrawdown(ConstSpan simple_returns) {
   double wealth = 1.0, peak = 1.0, mdd = 0.0;
   for (double r : simple_returns) {
     wealth *= 1.0 + r;
@@ -64,51 +64,51 @@ struct LimitCheck {
   return mdd;
 }
 
-[[nodiscard]] inline double tracking_error(
+[[nodiscard]] inline double TrackingError(
     ConstSpan portfolio, ConstSpan benchmark,
-    double periods = trading_days_per_year) {
+    double periods = kTradingDaysPerYear) {
   Vector a(portfolio.size());
   for (std::size_t i = 0; i < a.size(); ++i) a[i] = portfolio[i] - benchmark[i];
-  return stats::stdev(a) * std::sqrt(periods);
+  return stats::Stdev(a) * std::sqrt(periods);
 }
 
-[[nodiscard]] constexpr double information_ratio(double annual_active_return,
-                                                 double annual_tracking_error) {
+[[nodiscard]] constexpr double InformationRatio(double annual_active_return,
+                                                double annual_tracking_error) {
   return annual_active_return / annual_tracking_error;
 }
 
 /// Simplified FRTB delta bucket aggregation (illustrative; prescribed scenarios
 /// and cross-bucket rules come from MAR21).
-[[nodiscard]] inline double frtb_bucket_charge(ConstSpan weighted_sensitivities,
-                                               const Matrix& correlation) {
+[[nodiscard]] inline double FrtbBucketCharge(ConstSpan weighted_sensitivities,
+                                             const Matrix& correlation) {
   return std::sqrt(
-      std::max(0.0, quadratic_form(correlation, weighted_sensitivities)));
+      std::max(0.0, QuadraticForm(correlation, weighted_sensitivities)));
 }
 
 /// Liquidity-horizon-adjusted ES. es_by_subset[j] is base-horizon ES computed
 /// shocking only factors with liquidity horizon >= horizons[j]; horizons
 /// ascending with horizons[0] == base (10 days).
-[[nodiscard]] inline double liquidity_adjusted_es(ConstSpan es_by_subset,
-                                                  ConstSpan horizons) {
+[[nodiscard]] inline double LiquidityAdjustedEs(ConstSpan es_by_subset,
+                                                ConstSpan horizons) {
   const double base = horizons[0];
-  double s = square(es_by_subset[0]);
+  double s = Square(es_by_subset[0]);
   for (std::size_t j = 1; j < es_by_subset.size(); ++j)
-    s += square(es_by_subset[j]) * (horizons[j] - horizons[j - 1]) / base;
+    s += Square(es_by_subset[j]) * (horizons[j] - horizons[j - 1]) / base;
   return std::sqrt(s);
 }
 
 /// UCITS absolute VaR as a fraction of NAV (conventional 20% limit at 99%/20d).
-[[nodiscard]] constexpr double ucits_absolute_var(double var, double nav) {
+[[nodiscard]] constexpr double UcitsAbsoluteVar(double var, double nav) {
   return var / nav;
 }
 /// UCITS relative VaR multiple of the reference portfolio (conventional 2x
 /// ceiling).
-[[nodiscard]] constexpr double ucits_relative_var(double var,
-                                                  double reference_var) {
+[[nodiscard]] constexpr double UcitsRelativeVar(double var,
+                                                double reference_var) {
   return var / reference_var;
 }
 /// AIFMD-style leverage ratio exposure / NAV under a stipulated method.
-[[nodiscard]] constexpr double leverage_ratio(double exposure, double nav) {
+[[nodiscard]] constexpr double LeverageRatio(double exposure, double nav) {
   return exposure / nav;
 }
 
@@ -124,7 +124,7 @@ struct LadderResult {
   std::optional<std::size_t> first_shortfall_day;
 };
 
-[[nodiscard]] inline LadderResult liquidity_ladder(
+[[nodiscard]] inline LadderResult LiquidityLadder(
     double opening, std::span<const LadderDay> days) {
   LadderResult r;
   double bal = opening;
