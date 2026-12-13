@@ -20,7 +20,7 @@ The library is header-only: one folder per book module, plus `core/` and an umbr
 | Module | Folder | What it shows |
 | --- | --- | --- |
 | (shared) | `core/` | `Confidence` value type, `Result<T>` = `std::expected`, the concepts used across the book. Hand-written special functions: incomplete beta/gamma, t and χ² quantiles, and Φ⁻¹ to about 1e-15. A dense `Matrix` with C++23 `operator[](i, j)`, Cholesky, Jacobi eigen, Nelder–Mead and root finding |
-| 1. Financial statistics and volatility | `m1_statistics_volatility/` | returns and data transforms, moments, Jarque–Bera, Ljung–Box, Bartlett long-run variance, block bootstrap. ARIMA by CSS with walk-forward holdout. Rolling, EWMA, ARCH, GARCH, GJR and EGARCH, each fitted by one concept-constrained `vol::fit<M>` (normal or t QMLE, percent scaling) |
+| 1. Financial statistics and volatility | `m1_statistics_volatility/` | returns and data transforms, moments, Jarque–Bera, Ljung–Box, Bartlett long-run variance, block bootstrap. ARIMA by CSS with walk-forward holdout. Rolling, EWMA, ARCH, GARCH, GJR and EGARCH, each fitted by one concept-constrained `vol::Fit<M>` (normal or t QMLE, percent scaling) |
 | 2. VaR, ES and EVT | `m2_var_es_evt/` | lower-inverse-CDF VaR, with ES as exact tail mass (ties, weights); the interpolated convention; normal, t and delta-normal; FHS and correlated MC; POT/GPD fit, VaR/ES and threshold diagnostics |
 | 3. Fixed income and derivatives | `m3_fixed_income_derivatives/` | zero and discount curves, bootstrap, bond price/yield/duration/convexity/DV01, key-rate ladders, swaps, FX forwards. Vasicek (exact paths, ZCB, AR(1) calibration) and CIR (exact noncentral-χ² sampler). Garman–Kohlhagen with Greeks, implied vol, delta–gamma and gamma–vega hedges |
 | 4. Portfolio risk and attribution | `m4_portfolio_risk/` | sample, shrunk and EWMA covariance, PSD repair, PCA, Gaussian and t copulas, tail dependence, Euler and incremental VaR, scenario ES attribution. The book's recurring teaching book as a full-repricing scenario engine (`case_book.h`). Demo: committee-pack run |
@@ -31,38 +31,38 @@ The library is header-only: one folder per book module, plus `core/` and an umbr
 
 | Book section | Formula / method | Header, entry point |
 |---|---|---|
-| 1.2 | simple/log returns, FX cash loss −N S₀(eʳ−1), compounding | `m1_statistics_volatility/stats.h` `simple_returns`, `log_returns`, `fx_cash_loss`, `compound` |
-| 1.3 | skew, excess kurtosis, Jarque–Bera, Ljung–Box, unit-variance t | `m1_statistics_volatility/stats.h` `jarque_bera`, `ljung_box`; `core/dist.h` `t_unit_variance_scale` |
-| 1.4, 1.9 | ARIMA(p,d,q) by CSS, AR(1) k-step mean, walk-forward holdout, RMSE/MAE | `m1_statistics_volatility/mean_models.h` `fit_arima_css`, `one_step_level_forecasts`, `Ar1` |
+| 1.2 | simple/log returns, FX cash loss −N S₀(eʳ−1), compounding | `m1_statistics_volatility/stats.h` `SimpleReturns`, `LogReturns`, `FxCashLoss`, `Compound` |
+| 1.3 | skew, excess kurtosis, Jarque–Bera, Ljung–Box, unit-variance t | `m1_statistics_volatility/stats.h` `JarqueBera`, `LjungBox`; `core/dist.h` `TUnitVarianceScale` |
+| 1.4, 1.9 | ARIMA(p,d,q) by CSS, AR(1) k-step mean, walk-forward holdout, RMSE/MAE | `m1_statistics_volatility/mean_models.h` `FitArimaCss`, `OneStepLevelForecasts`, `Ar1` |
 | 1.5 | rolling, EWMA + half-life, ARCH(p), GARCH(1,1), GJR, EGARCH, QLIKE | `m1_statistics_volatility/volatility.h` |
-| 1.8 | Bartlett long-run variance, HAC s.e., circular block bootstrap | `m1_statistics_volatility/stats.h` `long_run_variance`, `block_bootstrap_mean_ci` |
-| 1.10 | h̄ = ω/(1−a−b), k-step and horizon variance, percent-unit fitting | `vol::Garch11::expected_variance`, `horizon_variance`, `vol::fit` |
-| 2.1, 2.6, 2.7 | VaR = inf{l : F(l) ≥ c}; ES as exact tail mass with ties; weighted HS; ESS | `m2_var_es_evt/risk_measures.h` `empirical_tail`, `exponential_weights`, `effective_sample_size` |
-| 2.1 | interpolated-quantile convention (the book's "introductory helpers") | `risk::interpolated_tail` |
-| 2.2 | normal and Student-t VaR/ES, delta-normal μ_L = −wᵀμ, σ_L = √(wᵀΣw) | `risk::normal_tail`, `student_t_tail`, `delta_normal` |
-| 2.3, 2.8 | FHS, correlated MC, antithetic draws, tail counts M(1−c) | `risk::standardize`, `fhs_losses`, `correlate`, `standard_normals` |
+| 1.8 | Bartlett long-run variance, HAC s.e., circular block bootstrap | `m1_statistics_volatility/stats.h` `LongRunVariance`, `BlockBootstrapMeanCi` |
+| 1.10 | h̄ = ω/(1−a−b), k-step and horizon variance, percent-unit fitting | `vol::Garch11::ExpectedVariance`, `HorizonVariance`, `vol::Fit` |
+| 2.1, 2.6, 2.7 | VaR = inf{l : F(l) ≥ c}; ES as exact tail mass with ties; weighted HS; ESS | `m2_var_es_evt/risk_measures.h` `EmpiricalTail`, `ExponentialWeights`, `EffectiveSampleSize` |
+| 2.1 | interpolated-quantile convention (the book's "introductory helpers") | `risk::InterpolatedTail` |
+| 2.2 | normal and Student-t VaR/ES, delta-normal μ_L = −wᵀμ, σ_L = √(wᵀΣw) | `risk::NormalTail`, `StudentTTail`, `DeltaNormal` |
+| 2.3, 2.8 | FHS, correlated MC, antithetic draws, tail counts M(1−c) | `risk::Standardize`, `FhsLosses`, `Correlate`, `StandardNormals` |
 | 2.4, 2.9 | GPD, POT VaR/ES, ξ→0 limit, β_v = β_u + ξ(v−u), mean excess, MLE | `m2_var_es_evt/evt.h` |
-| 2.7 | √time scaling, overlapping and non-overlapping aggregation | `risk::sqrt_time_scale`, `aggregate_*` |
-| 3.1, 3.7 | discount/zero/forward rates, sequential bootstrap, log-linear DF | `m3_fixed_income_derivatives/rates.h` `ZeroCurve`, `DiscountCurve`, `bootstrap_annual` |
-| 3.2 | price/yield, Macaulay and modified duration, convexity, DV01, Taylor P&L, key-rate DV01 | `rates::FixedBond`, `key_rate_dv01` |
+| 2.7 | √time scaling, overlapping and non-overlapping aggregation | `risk::SqrtTimeScale`, `Aggregate*` |
+| 3.1, 3.7 | discount/zero/forward rates, sequential bootstrap, log-linear DF | `m3_fixed_income_derivatives/rates.h` `ZeroCurve`, `DiscountCurve`, `BootstrapAnnual` |
+| 3.2 | price/yield, Macaulay and modified duration, convexity, DV01, Taylor P&L, key-rate DV01 | `rates::FixedBond`, `KeyRateDv01` |
 | 3.3, 3.9 | Vasicek exact path, ZCB A·e^(−Br), AR(1) calibration; CIR exact (noncentral χ²) sampler, Feller | `rates::Vasicek`, `rates::Cir` |
-| 3.4, 3.7 | CIP forward and value, swap annuity, par rate, receive-fixed value | `rates::fx_forward_*`, `par_swap_rate`, `receive_fixed_swap_value` |
+| 3.4, 3.7 | CIP forward and value, swap annuity, par rate, receive-fixed value | `rates::FxForward*`, `ParSwapRate`, `ReceiveFixedSwapValue` |
 | 3.4, 3.5, 3.8 | Black–Scholes/Garman–Kohlhagen with Greeks (incl. vanna), implied vol, delta/delta–gamma, gamma–vega hedge | `m3_fixed_income_derivatives/options.h` |
-| 3.10 | EVE and NII duration/gap approximations | `rates::eve_change`, `nii_change` |
+| 3.10 | EVE and NII duration/gap approximations | `rates::EveChange`, `NiiChange` |
 | 4.2, 4.8 | sample, shrunk and EWMA covariance; PSD repair; two-asset vol | `m4_portfolio_risk/portfolio.h` |
-| 4.3, 4.9 | PCA, explained ratio, PC exposures Qᵀw, retained variance | `portfolio::pca` |
-| 4.4, 4.9 | pseudo-observations, Gaussian/t copula, t tail dependence | `portfolio::gaussian_copula`, `t_copula`, `t_tail_dependence` |
-| 4.5, 4.10 | Euler marginal/component normal VaR, incremental VaR, scenario ES attribution | `portfolio::normal_var_euler`, `incremental_normal_var`, `es_attribution` |
-| 4.5, 4.8 | sequential and order-averaged attribution bridge | `stress::sequential_attribution`, `symmetric_attribution` |
+| 4.3, 4.9 | PCA, explained ratio, PC exposures Qᵀw, retained variance | `portfolio::ComputePca` |
+| 4.4, 4.9 | pseudo-observations, Gaussian/t copula, t tail dependence | `portfolio::GaussianCopula`, `TCopula`, `TTailDependence` |
+| 4.5, 4.10 | Euler marginal/component normal VaR, incremental VaR, scenario ES attribution | `portfolio::NormalVarEuler`, `IncrementalNormalVar`, `AttributeEs` |
+| 4.5, 4.8 | sequential and order-averaged attribution bridge | `stress::SequentialAttribution`, `SymmetricAttribution` |
 | 4.1, 4.7 | the recurring teaching book as a full-repricing scenario engine | `m4_portfolio_risk/case_book.h` |
 | 5.2 | exceptions, Kupiec, Christoffersen, conditional coverage, exact binomial | `m5_backtesting_stress/backtest.h` |
-| 5.3, 5.8 | ES calibration residual, pinball loss, FZ0 joint VaR–ES score | `backtest::es_residual`, `pinball`, `fz0` |
-| 5.4, 5.9 | reverse stress (grid then root), Mahalanobis size, liquidity ladder | `stress::reverse_stress_scale`, `mahalanobis`, `capital::liquidity_ladder` |
-| 6.2 | limit utilisation: watch from 80%, breach above 100% | `capital::check_limit` |
+| 5.3, 5.8 | ES calibration residual, pinball loss, FZ0 joint VaR–ES score | `backtest::EsResidual`, `Pinball`, `Fz0` |
+| 5.4, 5.9 | reverse stress (grid then root), Mahalanobis size, liquidity ladder | `stress::ReverseStressScale`, `Mahalanobis`, `capital::LiquidityLadder` |
+| 6.2 | limit utilisation: watch from 80%, breach above 100% | `capital::CheckLimit` |
 | 6.3, 6.11 | RAROC, economic capital, Sharpe, max drawdown, TE, IR | `m6_risk_control/capital.h` |
-| 6.4, 6.9 | Basel traffic light; FRTB bucket K = √(WSᵀ R WS) | `backtest::basel_zone`, `capital::frtb_bucket_charge` |
-| 6.10 | liquidity-horizon ES | `capital::liquidity_adjusted_es` |
-| 6.6, 6.13 | UCITS absolute/relative VaR, leverage ratios | `capital::ucits_*`, `leverage_ratio` |
+| 6.4, 6.9 | Basel traffic light; FRTB bucket K = √(WSᵀ R WS) | `backtest::BaselZone`, `capital::FrtbBucketCharge` |
+| 6.10 | liquidity-horizon ES | `capital::LiquidityAdjustedEs` |
+| 6.6, 6.13 | UCITS absolute/relative VaR, leverage ratios | `capital::Ucits*`, `LeverageRatio` |
 
 ## Build
 
@@ -85,8 +85,9 @@ cmake --build build --target mrm_fixtures                # regenerate the C++-vs
   `std::expected`, so use libc++ or Clang 19+. `std::print`, `std::mdspan`, `views::adjacent` and
   deducing `this` are avoided so that GCC 13 and libc++ 18 work.
 * **Python suite:** needs `numpy scipy pytest`. CMake skips it, with a message, when they are missing.
-* **Naming:** functions use standard-library style (`snake_case`), not the Google style of books 1–5,
-  because the API reads as maths next to the book's notation. Formatting follows `.clang-format`.
+* **Naming:** Google C++ style, like books 1–5: functions and types `CamelCase`, constants and
+  enumerators `kName`, variables `snake_case`, private members with a trailing `_`. Plain accessors
+  keep variable-style names (`rows()`, `level()`, `tail()`), as the style guide allows.
 
 ## How the cross-validation works
 
@@ -130,7 +131,7 @@ The 3.47% USD rate reproduces the book's option table exactly. With those levels
 
 VaR/ES in `mrm_m4_portfolio_risk_demo` come from an assumed t-copula factor model, not the book's historical
 scenarios. They illustrate the workflow and do not reproduce the 102,409 / 121,082 figures. To get
-those, feed the real historical shock matrix into `TeachingBook::loss_table`.
+those, feed the real historical shock matrix into `TeachingBook::LossTable`.
 
 ## Benchmarks
 
@@ -138,8 +139,8 @@ those, feed the real historical shock matrix into `TeachingBook::loss_table`.
 
 | Benchmark | Time |
 | --- | --- |
-| `norm_ppf` | 24 ns |
-| `t_ppf(0.99, 4.5)` | 10 µs (Newton on the incomplete beta; fine for per-run use, not per scenario) |
+| `NormPpf` | 24 ns |
+| `TPpf(0.99, 4.5)` | 10 µs (Newton on the incomplete beta; fine for per-run use, not per scenario) |
 | empirical VaR/ES, 10k scenarios | 0.62 ms |
 | GARCH(1,1) variance path, 2k obs | 4.5 µs |
 | GARCH(1,1) QMLE fit, 500 obs | 2.0 ms |

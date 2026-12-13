@@ -25,7 +25,7 @@ namespace cpp4q::mrm::portfolio {
 // ------------------------------------------------- Covariance (4.2, 4.8) --
 
 /// Sample covariance of observations stored one row per date (ddof = 1).
-[[nodiscard]] inline Matrix sample_covariance(const Matrix& x) {
+[[nodiscard]] inline Matrix SampleCovariance(const Matrix& x) {
   const std::size_t n = x.rows(), k = x.cols();
   Vector m(k, 0.0);
   for (std::size_t i = 0; i < n; ++i)
@@ -42,7 +42,7 @@ namespace cpp4q::mrm::portfolio {
   return s;
 }
 
-[[nodiscard]] inline Matrix correlation_from_covariance(const Matrix& s) {
+[[nodiscard]] inline Matrix CorrelationFromCovariance(const Matrix& s) {
   Matrix r = s;
   for (std::size_t i = 0; i < s.rows(); ++i)
     for (std::size_t j = 0; j < s.cols(); ++j)
@@ -51,7 +51,7 @@ namespace cpp4q::mrm::portfolio {
 }
 
 /// (1 - delta) S + delta diag(S)
-[[nodiscard]] inline Matrix shrink_to_diagonal(const Matrix& s, double delta) {
+[[nodiscard]] inline Matrix ShrinkToDiagonal(const Matrix& s, double delta) {
   Matrix out = s;
   for (std::size_t i = 0; i < s.rows(); ++i)
     for (std::size_t j = 0; j < s.cols(); ++j)
@@ -61,8 +61,8 @@ namespace cpp4q::mrm::portfolio {
 
 /// EWMA covariance after processing every row of zero-mean shocks x, starting
 /// from `init`.
-[[nodiscard]] inline Matrix ewma_covariance(const Matrix& x, double lambda,
-                                            Matrix init) {
+[[nodiscard]] inline Matrix EwmaCovariance(const Matrix& x, double lambda,
+                                           Matrix init) {
   for (std::size_t t = 0; t < x.rows(); ++t) {
     const ConstSpan r = x.row(t);
     for (std::size_t a = 0; a < init.rows(); ++a)
@@ -79,21 +79,20 @@ struct PsdRepair {
   double adjustment_norm;
 };
 
-[[nodiscard]] inline PsdRepair clip_to_psd(const Matrix& s,
-                                           double floor = 0.0) {
-  auto e = eigen_symmetric(s);
+[[nodiscard]] inline PsdRepair ClipToPsd(const Matrix& s, double floor = 0.0) {
+  auto e = EigenSymmetric(s);
   for (double& v : e.values) v = std::max(v, floor);
   const Matrix fixed =
-      e.vectors * Matrix::diagonal(e.values) * e.vectors.transpose();
+      e.vectors * Matrix::Diagonal(e.values) * e.vectors.Transpose();
   double f = 0;
   for (std::size_t i = 0; i < s.rows(); ++i)
     for (std::size_t j = 0; j < s.cols(); ++j)
-      f += square(fixed[i, j] - s[i, j]);
+      f += Square(fixed[i, j] - s[i, j]);
   return {fixed, std::sqrt(f)};
 }
 
 /// Standard deviation of a two-exposure P&L: sqrt(s1^2 + s2^2 + 2 rho s1 s2)
-[[nodiscard]] inline double two_asset_vol(double s1, double s2, double rho) {
+[[nodiscard]] inline double TwoAssetVol(double s1, double s2, double rho) {
   return std::sqrt(s1 * s1 + s2 * s2 + 2 * rho * s1 * s2);
 }
 
@@ -101,7 +100,7 @@ struct PsdRepair {
 
 struct Pca {
   SymmetricEigen eig;
-  [[nodiscard]] Vector explained_ratio() const {
+  [[nodiscard]] Vector ExplainedRatio() const {
     const double total = std::ranges::fold_left(eig.values, 0.0, std::plus{});
     Vector r(eig.values.size());
     std::ranges::transform(eig.values, r.begin(),
@@ -109,26 +108,26 @@ struct Pca {
     return r;
   }
   /// Book exposures to the principal components: Q' w  (Sec. 4.9)
-  [[nodiscard]] Vector exposures(ConstSpan w) const {
-    return eig.vectors.transpose() * w;
+  [[nodiscard]] Vector Exposures(ConstSpan w) const {
+    return eig.vectors.Transpose() * w;
   }
   /// Variance of a linear book w'x explained by the first k components.
-  [[nodiscard]] double variance_retained(ConstSpan w, std::size_t k) const {
-    const Vector e = exposures(w);
+  [[nodiscard]] double VarianceRetained(ConstSpan w, std::size_t k) const {
+    const Vector e = Exposures(w);
     double v = 0;
     for (std::size_t i = 0; i < k; ++i) v += e[i] * e[i] * eig.values[i];
     return v;
   }
 };
 
-[[nodiscard]] inline Pca pca(const Matrix& cov) {
-  return {eigen_symmetric(cov)};
+[[nodiscard]] inline Pca ComputePca(const Matrix& cov) {
+  return {EigenSymmetric(cov)};
 }
 
 // ------------------------------------------------------- Copulas (4.4) --
 
 /// Pseudo-observations rank(x)/(n+1), average rank for ties.
-[[nodiscard]] inline Vector pseudo_observations(ConstSpan x) {
+[[nodiscard]] inline Vector PseudoObservations(ConstSpan x) {
   std::vector<std::size_t> idx(x.size());
   std::iota(idx.begin(), idx.end(), 0);
   std::ranges::sort(idx, {}, [&](std::size_t i) { return x[i]; });
@@ -145,40 +144,38 @@ struct Pca {
 }
 
 /// Latent Gaussian-copula correlation: Pearson correlation of Phi^-1(u).
-[[nodiscard]] inline Matrix gaussian_copula_correlation(const Matrix& data) {
+[[nodiscard]] inline Matrix GaussianCopulaCorrelation(const Matrix& data) {
   Matrix z(data.rows(), data.cols());
   for (std::size_t j = 0; j < data.cols(); ++j) {
-    const Vector u = pseudo_observations(data.col(j));
-    for (std::size_t i = 0; i < data.rows(); ++i)
-      z[i, j] = dist::norm_ppf(u[i]);
+    const Vector u = PseudoObservations(data.col(j));
+    for (std::size_t i = 0; i < data.rows(); ++i) z[i, j] = dist::NormPpf(u[i]);
   }
-  return correlation_from_covariance(sample_covariance(z));
+  return CorrelationFromCovariance(SampleCovariance(z));
 }
 
 /// Gaussian copula uniforms from iid normals (rows = scenarios).
-[[nodiscard]] inline Matrix gaussian_copula(const Matrix& normals,
-                                            const Matrix& corr) {
-  Matrix y = risk::correlate(normals, corr);
+[[nodiscard]] inline Matrix GaussianCopula(const Matrix& normals,
+                                           const Matrix& corr) {
+  Matrix y = risk::Correlate(normals, corr);
   for (std::size_t i = 0; i < y.rows(); ++i)
-    for (double& v : y.row(i)) v = dist::norm_cdf(v);
+    for (double& v : y.row(i)) v = dist::NormCdf(v);
   return y;
 }
 
 /// t copula uniforms: correlated normal row times sqrt(nu / W), W ~ chi2(nu)
 /// shared by the whole row (the common scale drives co-extremes).
-[[nodiscard]] inline Matrix t_copula(const Matrix& normals,
-                                     ConstSpan chi2_draws, const Matrix& corr,
-                                     double nu) {
-  Matrix y = risk::correlate(normals, corr);
+[[nodiscard]] inline Matrix TCopula(const Matrix& normals, ConstSpan chi2_draws,
+                                    const Matrix& corr, double nu) {
+  Matrix y = risk::Correlate(normals, corr);
   for (std::size_t i = 0; i < y.rows(); ++i) {
     const double s = std::sqrt(nu / chi2_draws[i]);
-    for (double& v : y.row(i)) v = dist::t_cdf(v * s, nu);
+    for (double& v : y.row(i)) v = dist::TCdf(v * s, nu);
   }
   return y;
 }
 
 template <std::uniform_random_bit_generator G>
-[[nodiscard]] Vector chi2_draws(std::size_t n, double nu, G& rng) {
+[[nodiscard]] Vector Chi2Draws(std::size_t n, double nu, G& rng) {
   std::chi_squared_distribution<double> c(nu);
   Vector v(n);
   std::ranges::generate(v, [&] { return c(rng); });
@@ -186,8 +183,8 @@ template <std::uniform_random_bit_generator G>
 }
 
 /// Inverse empirical marginal (lower inverse CDF of the sample).
-[[nodiscard]] inline double empirical_quantile(ConstSpan sorted_sample,
-                                               double u) {
+[[nodiscard]] inline double EmpiricalQuantile(ConstSpan sorted_sample,
+                                              double u) {
   const auto n = static_cast<double>(sorted_sample.size());
   const auto k = static_cast<std::size_t>(
       std::clamp(std::ceil(u * n) - 1.0, 0.0, n - 1.0));
@@ -195,9 +192,9 @@ template <std::uniform_random_bit_generator G>
 }
 
 /// Symmetric same-tail dependence of a bivariate t copula.
-[[nodiscard]] inline double t_tail_dependence(double rho, double nu) {
-  return 2.0 * dist::t_cdf(-std::sqrt((nu + 1.0) * (1.0 - rho) / (1.0 + rho)),
-                           nu + 1.0);
+[[nodiscard]] inline double TTailDependence(double rho, double nu) {
+  return 2.0 * dist::TCdf(-std::sqrt((nu + 1.0) * (1.0 - rho) / (1.0 + rho)),
+                          nu + 1.0);
 }
 
 // ---------------------------------------- Risk decomposition (4.5, 4.10) --
@@ -209,12 +206,12 @@ struct EulerDecomposition {
 };
 
 /// Zero-mean normal VaR (or any z multiple of sigma) decomposed by exposure.
-[[nodiscard]] inline EulerDecomposition normal_var_euler(ConstSpan w,
-                                                         const Matrix& cov,
-                                                         Confidence c) {
-  const double z = dist::norm_ppf(c.level());
+[[nodiscard]] inline EulerDecomposition NormalVarEuler(ConstSpan w,
+                                                       const Matrix& cov,
+                                                       Confidence c) {
+  const double z = dist::NormPpf(c.level());
   const Vector sw = cov * w;
-  const double sigma = std::sqrt(dot(w, sw));
+  const double sigma = std::sqrt(Dot(w, sw));
   EulerDecomposition d{z * sigma, Vector(w.size()), Vector(w.size())};
   for (std::size_t i = 0; i < w.size(); ++i) {
     d.marginal[i] = z * sw[i] / sigma;
@@ -224,14 +221,14 @@ struct EulerDecomposition {
 }
 
 /// Incremental normal VaR of a proposed trade: rho(w + dw) - rho(w).
-[[nodiscard]] inline double incremental_normal_var(ConstSpan w, ConstSpan dw,
-                                                   const Matrix& cov,
-                                                   Confidence c) {
+[[nodiscard]] inline double IncrementalNormalVar(ConstSpan w, ConstSpan dw,
+                                                 const Matrix& cov,
+                                                 Confidence c) {
   Vector w2(w.begin(), w.end());
   for (std::size_t i = 0; i < w2.size(); ++i) w2[i] += dw[i];
-  const double z = dist::norm_ppf(c.level());
-  return z * (std::sqrt(quadratic_form(cov, w2)) -
-              std::sqrt(quadratic_form(cov, w)));
+  const double z = dist::NormPpf(c.level());
+  return z *
+         (std::sqrt(QuadraticForm(cov, w2)) - std::sqrt(QuadraticForm(cov, w)));
 }
 
 struct EsAttribution {
@@ -242,9 +239,9 @@ struct EsAttribution {
 
 /// Scenario ES attribution on a (scenarios x positions) loss table using the
 /// portfolio's common tail weights, sharing a tied boundary consistently.
-[[nodiscard]] inline EsAttribution es_attribution(const Matrix& position_losses,
-                                                  Confidence c,
-                                                  ConstSpan probs = {}) {
+[[nodiscard]] inline EsAttribution AttributeEs(const Matrix& position_losses,
+                                               Confidence c,
+                                               ConstSpan probs = {}) {
   const std::size_t n = position_losses.rows(), k = position_losses.cols();
   Vector total(n), p(n, 1.0 / static_cast<double>(n));
   for (std::size_t i = 0; i < n; ++i)
@@ -253,7 +250,7 @@ struct EsAttribution {
     const double s = std::ranges::fold_left(probs, 0.0, std::plus{});
     for (std::size_t i = 0; i < n; ++i) p[i] = probs[i] / s;
   }
-  const TailRisk tr = risk::empirical_tail(total, p, c);
+  const TailRisk tr = risk::EmpiricalTail(total, p, c);
 
   Vector tw(n, 0.0);
   double above = 0.0, at = 0.0;

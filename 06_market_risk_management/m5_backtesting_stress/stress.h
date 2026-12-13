@@ -21,17 +21,16 @@ namespace cpp4q::mrm::stress {
 /// crossing of `trigger` by root finding. Returns nullopt if never crossed.
 /// Scanning first matters: non-linear books can cross a trigger more than once.
 template <RealFunction F>
-[[nodiscard]] std::optional<double> reverse_stress_scale(F&& loss,
-                                                         double trigger,
-                                                         double max_scale,
-                                                         int grid = 200) {
+[[nodiscard]] std::optional<double> ReverseStressScale(F&& loss, double trigger,
+                                                       double max_scale,
+                                                       int grid = 200) {
   double prev_s = 0.0, prev_l = loss(0.0);
   if (prev_l >= trigger) return 0.0;
   for (int i = 1; i <= grid; ++i) {
     const double s = max_scale * i / grid, l = loss(s);
     if (l >= trigger) {
-      auto r = opt::find_root([&](double x) { return loss(x) - trigger; },
-                              prev_s, s, 1e-12);
+      auto r = opt::FindRoot([&](double x) { return loss(x) - trigger; },
+                             prev_s, s, 1e-12);
       return r ? std::optional{*r} : std::optional{s};
     }
     prev_s = s;
@@ -40,17 +39,17 @@ template <RealFunction F>
   return std::nullopt;
 }
 
-[[nodiscard]] inline Result<double> mahalanobis(ConstSpan shock,
+[[nodiscard]] inline Result<double> Mahalanobis(ConstSpan shock,
                                                 const Matrix& cov) {
-  auto s = solve(cov, Vector(shock.begin(), shock.end()));
+  auto s = Solve(cov, Vector(shock.begin(), shock.end()));
   if (!s) return std::unexpected(s.error());
-  return std::sqrt(dot(shock, s->x));
+  return std::sqrt(Dot(shock, s->x));
 }
 
 /// Waterfall from `from` to `to`, switching one block of coordinates at a time
 /// in the given order; contribution k = f(after block k) - f(before block k).
 template <std::regular_invocable<ConstSpan> F>
-[[nodiscard]] Vector sequential_attribution(
+[[nodiscard]] Vector SequentialAttribution(
     F&& f, ConstSpan from, ConstSpan to,
     const std::vector<std::vector<std::size_t>>& blocks) {
   Vector state(from.begin(), from.end());
@@ -68,12 +67,12 @@ template <std::regular_invocable<ConstSpan> F>
 /// Average of the forward-order and reverse-order waterfalls, so interaction is
 /// not allocated arbitrarily to whichever block runs last.
 template <std::regular_invocable<ConstSpan> F>
-[[nodiscard]] Vector symmetric_attribution(
+[[nodiscard]] Vector SymmetricAttribution(
     F&& f, ConstSpan from, ConstSpan to,
     const std::vector<std::vector<std::size_t>>& blocks) {
-  const Vector fwd = sequential_attribution(f, from, to, blocks);
+  const Vector fwd = SequentialAttribution(f, from, to, blocks);
   std::vector<std::vector<std::size_t>> rev(blocks.rbegin(), blocks.rend());
-  Vector bwd = sequential_attribution(f, from, to, rev);
+  Vector bwd = SequentialAttribution(f, from, to, rev);
   std::ranges::reverse(bwd);
   Vector avg(fwd.size());
   for (std::size_t i = 0; i < avg.size(); ++i) avg[i] = 0.5 * (fwd[i] + bwd[i]);

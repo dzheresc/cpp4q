@@ -31,8 +31,8 @@ struct NelderMeadOptions {
 
 /// Nelder-Mead simplex with the standard (1, 2, 0.5, 0.5) coefficients.
 template <Objective F>
-[[nodiscard]] MinimizeResult nelder_mead(F&& f, Vector x0,
-                                         NelderMeadOptions o = {}) {
+[[nodiscard]] MinimizeResult NelderMead(F&& f, Vector x0,
+                                        NelderMeadOptions o = {}) {
   const std::size_t n = x0.size();
   auto eval = [&](const Vector& x) {
     const double v = f(ConstSpan{x});
@@ -118,13 +118,13 @@ template <Objective F>
 
 /// Bisection + secant (Brent-lite) root finder on a bracketing interval.
 template <RealFunction F>
-[[nodiscard]] Result<double> find_root(F&& f, double lo, double hi,
-                                       double tol = 1e-12, int max_iter = 200) {
+[[nodiscard]] Result<double> FindRoot(F&& f, double lo, double hi,
+                                      double tol = 1e-12, int max_iter = 200) {
   double flo = f(lo), fhi = f(hi);
   if (flo == 0.0) return lo;
   if (fhi == 0.0) return hi;
   if (std::signbit(flo) == std::signbit(fhi))
-    return fail("find_root: interval does not bracket a root");
+    return Fail("find_root: interval does not bracket a root");
   for (int i = 0; i < max_iter; ++i) {
     double mid = hi - fhi * (hi - lo) / (fhi - flo);  // secant guess
     if (!(mid > std::min(lo, hi) && mid < std::max(lo, hi)) || i % 3 == 2)

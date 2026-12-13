@@ -18,7 +18,7 @@ namespace cpp4q::mrm::mean {
 struct Ar1 {
   double mu;
   double phi;
-  [[nodiscard]] double forecast(double last, int steps = 1) const {
+  [[nodiscard]] double Forecast(double last, int steps = 1) const {
     return mu + std::pow(phi, steps) * (last - mu);
   }
 };
@@ -35,7 +35,7 @@ struct Arima {
 
   /// Innovations of the differenced series under CSS (pre-sample eps = 0,
   /// recursion starts at t = p).
-  [[nodiscard]] Vector innovations(ConstSpan w) const {
+  [[nodiscard]] Vector Innovations(ConstSpan w) const {
     const auto p = static_cast<std::size_t>(order.p),
                q = static_cast<std::size_t>(order.q);
     Vector eps(w.size(), 0.0);
@@ -49,25 +49,25 @@ struct Arima {
   }
 
   /// Conditional sum of squares on the differenced series.
-  [[nodiscard]] double css(ConstSpan w) const {
-    const Vector eps = innovations(w);
+  [[nodiscard]] double Css(ConstSpan w) const {
+    const Vector eps = Innovations(w);
     return std::transform_reduce(eps.begin() + order.p, eps.end(), 0.0,
                                  std::plus{}, [](double e) { return e * e; });
   }
 };
 
 /// Apply (1-B)^d.
-[[nodiscard]] inline Vector difference(ConstSpan y, int d) {
+[[nodiscard]] inline Vector Difference(ConstSpan y, int d) {
   Vector w(y.begin(), y.end());
-  for (int k = 0; k < d; ++k) w = stats::differences(w);
+  for (int k = 0; k < d; ++k) w = stats::Differences(w);
   return w;
 }
 
 /// CSS estimate of ARIMA(p,d,q). `with_constant=false` reproduces a driftless
 /// random walk for (0,1,0).
-[[nodiscard]] inline Arima fit_arima_css(ConstSpan y, ArimaOrder order,
-                                         bool with_constant = true) {
-  const Vector w = difference(y, order.d);
+[[nodiscard]] inline Arima FitArimaCss(ConstSpan y, ArimaOrder order,
+                                       bool with_constant = true) {
+  const Vector w = Difference(y, order.d);
   const auto np =
       static_cast<std::size_t>(order.p + order.q) + (with_constant ? 1 : 0);
   auto unpack = [&](ConstSpan th) {
@@ -83,33 +83,32 @@ struct Arima {
   // Scale-free objective: CSS relative to the variance of w keeps the simplex
   // tolerances meaningful for log-price data (variances ~1e-5).
   const double scale =
-      std::max(stats::variance(w, 0) * static_cast<double>(w.size()), 1e-300);
+      std::max(stats::Variance(w, 0) * static_cast<double>(w.size()), 1e-300);
   Vector x0(np, 0.0);
-  if (with_constant) x0[0] = stats::mean(w);
+  if (with_constant) x0[0] = stats::Mean(w);
   auto obj = [&](ConstSpan th) {
     const Arima m = unpack(th);
     for (double a : m.ma)
       if (std::abs(a) >= 1.0) return 1e10;  // invertibility guard
     for (double a : m.ar)
       if (std::abs(a) >= 1.0) return 1e10;  // crude stationarity guard
-    return m.css(w) / scale;
+    return m.Css(w) / scale;
   };
   opt::NelderMeadOptions o;
   o.initial_step = 0.05;
   o.f_tolerance = 1e-14;
-  return unpack(opt::nelder_mead(obj, x0, o).x);
+  return unpack(opt::NelderMead(obj, x0, o).x);
 }
 
 /// Walk-forward one-step forecasts of the *level* y for t in [start, n) with
 /// parameters held fixed (the Lab 1 holdout design, Sec. 1.9). Each forecast
 /// uses only y_0..y_{t-1}. Supports d in {0,1}.
-[[nodiscard]] inline Vector one_step_level_forecasts(const Arima& m,
-                                                     ConstSpan y,
-                                                     std::size_t start) {
+[[nodiscard]] inline Vector OneStepLevelForecasts(const Arima& m, ConstSpan y,
+                                                  std::size_t start) {
   if (m.order.d > 1)
     throw std::invalid_argument("one_step_level_forecasts supports d <= 1");
-  const Vector w = difference(y, m.order.d);
-  const Vector eps = m.innovations(w);  // eps_t depends only on w_0..w_t
+  const Vector w = Difference(y, m.order.d);
+  const Vector eps = m.Innovations(w);  // eps_t depends only on w_0..w_t
   const std::size_t off = static_cast<std::size_t>(m.order.d);
   Vector out;
   out.reserve(y.size() - start);
@@ -127,13 +126,13 @@ struct Arima {
 
 // ---------------------------------------------------- forecast scoring ----
 
-[[nodiscard]] inline double rmse(ConstSpan actual, ConstSpan forecast) {
+[[nodiscard]] inline double Rmse(ConstSpan actual, ConstSpan forecast) {
   double s = 0;
-  for (auto [a, f] : std::views::zip(actual, forecast)) s += square(a - f);
+  for (auto [a, f] : std::views::zip(actual, forecast)) s += Square(a - f);
   return std::sqrt(s / static_cast<double>(actual.size()));
 }
 
-[[nodiscard]] inline double mae(ConstSpan actual, ConstSpan forecast) {
+[[nodiscard]] inline double Mae(ConstSpan actual, ConstSpan forecast) {
   double s = 0;
   for (auto [a, f] : std::views::zip(actual, forecast)) s += std::abs(a - f);
   return s / static_cast<double>(actual.size());

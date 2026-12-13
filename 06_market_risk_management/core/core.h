@@ -21,9 +21,9 @@ namespace cpp4q::mrm {
 using Vector = std::vector<double>;
 using ConstSpan = std::span<const double>;
 
-inline constexpr double basis_point = 1e-4;
-inline constexpr double vol_point = 1e-2;
-inline constexpr double trading_days_per_year = 252.0;
+inline constexpr double kBasisPoint = 1e-4;
+inline constexpr double kVolPoint = 1e-2;
+inline constexpr double kTradingDaysPerYear = 252.0;
 
 /// Confidence level c in (0, 1). Construction validates the range, so every
 /// function taking a Confidence can rely on it.
@@ -68,7 +68,7 @@ struct Error {
 template <class T>
 using Result = std::expected<T, Error>;
 
-[[nodiscard]] inline std::unexpected<Error> fail(std::string msg) {
+[[nodiscard]] inline std::unexpected<Error> Fail(std::string msg) {
   return std::unexpected<Error>{Error{std::move(msg)}};
 }
 
@@ -85,12 +85,12 @@ concept Objective =
     std::regular_invocable<F, ConstSpan> &&
     std::convertible_to<std::invoke_result_t<F, ConstSpan>, double>;
 
-[[nodiscard]] constexpr double square(double x) noexcept { return x * x; }
+[[nodiscard]] constexpr double Square(double x) noexcept { return x * x; }
 
 /// Consecutive pairs (x[i], x[i+1]). Equivalent to views::adjacent<2>, spelled
 /// with zip + drop because libc++ 18 does not ship adjacent yet.
 template <std::ranges::viewable_range R>
-[[nodiscard]] constexpr auto adjacent_pairs(R&& r) {
+[[nodiscard]] constexpr auto AdjacentPairs(R&& r) {
   auto v = std::views::all(std::forward<R>(r));
   return std::views::zip(v, v | std::views::drop(1));
 }
