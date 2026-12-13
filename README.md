@@ -1,6 +1,6 @@
 # cpp4q
 
-C++ for quantitative finance: a reading list with chapter-level tables of contents, and C++20 code that works through each book in order.
+C++ for quantitative finance: a reading list with chapter-level tables of contents, and C++20 code (C++23 for book 6) that works through each book in order.
 
 ## Code
 
@@ -13,14 +13,15 @@ Each book has its own top-level folder, and they all build from the root `CMakeL
 | [`03_glasserman_monte_carlo/`](03_glasserman_monte_carlo/) | Glasserman, *Monte Carlo Methods in Financial Engineering* | all 9 chapters, tests against closed forms, benchmarks, valgrind + ASan/UBSan/TSan, [profiling report](03_glasserman_monte_carlo/profiling/REPORT.md) |
 | [`04_armstrong_cpp_financial_math/`](04_armstrong_cpp_financial_math/) | Armstrong, *C++ for Financial Mathematics* | all 21 chapters + appendix A, tests against closed forms, benchmarks, valgrind + ASan/UBSan/TSan, [profiling report](04_armstrong_cpp_financial_math/profiling/REPORT.md) |
 | [`05_joshi_design_patterns_pricing/`](05_joshi_design_patterns_pricing/) | Joshi, *C++ Design Patterns and Derivatives Pricing* | all 16 chapters + appendices A-C, tests against closed forms, benchmarks, valgrind + ASan/UBSan/TSan, [profiling report](05_joshi_design_patterns_pricing/profiling/REPORT.md) |
+| [`06_market_risk_management/`](06_market_risk_management/) | *Market Risk Management: Measurement, portfolio decisions and risk controls with Python* (handbook) | all 6 modules in C++23, tests against the book's worked numbers and an independent Python reference, benchmarks, ASan/UBSan |
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build && ctest --test-dir build
 ```
 
-Requirements: a C++20 compiler (GCC 13+ or Clang 17+), CMake 3.25+, optionally Boost headers, oneTBB (parallel STL backend) and valgrind. `-DCPP4Q_SANITIZE=thread` (or `address,undefined`) builds everything with a sanitizer. GoogleTest and Google Benchmark are fetched automatically when they are not installed.
+Requirements: a C++20 compiler (GCC 13+ or Clang 17+; book 6 needs C++23: GCC 13+, or Clang with libc++ / Clang 19+), CMake 3.25+, optionally Boost headers, oneTBB (parallel STL backend) and valgrind. `-DCPP4Q_SANITIZE=thread` (or `address,undefined`) builds everything with a sanitizer. GoogleTest and Google Benchmark are fetched automatically when they are not installed.
 
-Books are the five recommended in [Best C++ Quantitative Finance Books](https://cppforquants.com/best-c-quantitative-finance-books/) (cppforquants.com).
+Books 1–5 are the five recommended in [Best C++ Quantitative Finance Books](https://cppforquants.com/best-c-quantitative-finance-books/) (cppforquants.com). Book 6 is a market-risk handbook whose Python labs are reimplemented in C++23; the book itself is not in the repository.
 
 | # | Title | Author(s) | Edition |
 | --- | --- | --- | --- |
@@ -29,6 +30,7 @@ Books are the five recommended in [Best C++ Quantitative Finance Books](https://
 | 3 | [Monte Carlo Methods in Financial Engineering](#3-monte-carlo-methods-in-financial-engineering) | Paul Glasserman | 1st (Springer, 2003) |
 | 4 | [C++ for Financial Mathematics](#4-c-for-financial-mathematics) | John Armstrong | 1st (CRC Press, 2017) |
 | 5 | [C++ Design Patterns and Derivatives Pricing](#5-c-design-patterns-and-derivatives-pricing-2nd-ed) | Mark S. Joshi | 2nd (Cambridge, 2008) |
+| 6 | [Market Risk Management](#6-market-risk-management) | handbook (no author listed) | December 2026 |
 
 ## 1. Learning Modern C++ for Finance
 
@@ -131,3 +133,16 @@ Appendix: A. Risk-Neutral Pricing
 16. Decoupling
 
 Appendices: A. Black–Scholes formulas · B. Distribution functions · C. A simple array class · D. The code · E. Glossary
+
+## 6. Market Risk Management
+
+*Measurement, portfolio decisions and risk controls with Python* · handbook, December 2026 (no author or publisher listed in the PDF)
+
+1. Financial statistics and volatility modelling
+2. Market risk measurement: VaR, ES and EVT
+3. Fixed income and derivatives risk
+4. Portfolio risk and risk attribution
+5. Backtesting, stress testing and model validation
+6. Risk controlling, regulation and reporting
+
+Back matter: Implementation reference · Glossary and symbol index · Further reading
