@@ -14,6 +14,7 @@ Each book has its own top-level folder, and they all build from the root `CMakeL
 | [`04_armstrong_cpp_financial_math/`](04_armstrong_cpp_financial_math/) | Armstrong, *C++ for Financial Mathematics* | all 21 chapters + appendix A, tests against closed forms, benchmarks, valgrind + ASan/UBSan/TSan, [profiling report](04_armstrong_cpp_financial_math/profiling/REPORT.md) |
 | [`05_joshi_design_patterns_pricing/`](05_joshi_design_patterns_pricing/) | Joshi, *C++ Design Patterns and Derivatives Pricing* | all 16 chapters + appendices A-C, tests against closed forms, benchmarks, valgrind + ASan/UBSan/TSan, [profiling report](05_joshi_design_patterns_pricing/profiling/REPORT.md) |
 | [`06_market_risk_management/`](06_market_risk_management/) | *Market Risk Management: Measurement, portfolio decisions and risk controls with Python* (handbook) | all 6 modules in C++23, tests against the book's worked numbers and an independent Python reference, benchmarks, ASan/UBSan |
+| [`mc4fe/`](mc4fe/) | Glasserman, *Monte Carlo Methods in Financial Engineering*: header-only C++23 companion | chapters 2-9 incl. LIBOR market model, duality bound, 1024-dim Sobol', [concepts and formulas digest](mc4fe/docs/CONCEPTS.md), Dockerfiles, 10 CTest suites (needs GCC 14) |
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build && ctest --test-dir build

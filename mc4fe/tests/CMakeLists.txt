@@ -1,0 +1,6 @@
+set(MC4FE_TESTS test_rng test_normal test_paths test_variance_reduction test_qmc test_sde test_greeks test_american test_lmm test_risk)
+foreach(t IN LISTS MC4FE_TESTS)
+  add_executable(mc4fe_${t} ${t}.cpp)
+  target_link_libraries(mc4fe_${t} PRIVATE mc4fe::mc4fe mc4fe_warnings)
+  add_test(NAME mc4fe_${t} COMMAND mc4fe_${t})
+endforeach()
