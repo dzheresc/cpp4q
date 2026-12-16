@@ -1,0 +1,16 @@
+# syntax=docker/dockerfile:1
+# Development image: GCC 14, CMake, Ninja, gdb, valgrind, ccache. Mount the source tree:
+#   docker build -f docker/Dockerfile.dev -t mc4fe-dev .
+#   docker run --rm -it -v "$PWD":/work mc4fe-dev
+#   (inside) cmake --preset debug && cmake --build --preset debug && ctest --preset debug
+FROM ubuntu:24.04
+ARG DEBIAN_FRONTEND=noninteractive
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      g++-14 cmake ninja-build gdb valgrind ccache git ca-certificates less \
+ && rm -rf /var/lib/apt/lists/* \
+ && update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-14 100 \
+ && update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-14 100
+ENV CMAKE_CXX_COMPILER_LAUNCHER=ccache CCACHE_DIR=/work/.ccache
+WORKDIR /work
+CMD ["bash"]
